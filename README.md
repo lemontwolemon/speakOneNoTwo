@@ -2,6 +2,31 @@
 
 《说一不二》情侣互动小程序仓库：uni-app（Vue 3）微信小程序前端 + Flask 接口服务。
 
+## 预览
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/01-home.jpg" width="260" alt="首页"><br>
+      <sub>首页 · 恋爱天数</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/02-map.jpg" width="260" alt="生活的大风车"><br>
+      <sub>生活的大风车 · 地图</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/03-food.jpg" width="260" alt="美食计划"><br>
+      <sub>美食计划</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/04-profile.jpg" width="260" alt="个人中心"><br>
+      <sub>个人中心 · 邀请另一半</sub>
+    </td>
+  </tr>
+</table>
+
 ## 技术栈
 
 ### 前端
@@ -53,6 +78,8 @@ speak-one-no-two/
 │   ├── service/         请求封装（request / api / config）
 │   └── utils/           工具函数（分享、图片地址等）
 ├── public/
+├── docs/
+│   └── screenshots/     界面截图（README 预览用）
 ├── vite.config.js
 ├── server/              后端 Flask 服务
 │   ├── app.py           应用工厂与入口
