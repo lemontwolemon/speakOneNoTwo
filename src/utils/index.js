@@ -4,4 +4,7 @@
  */
 
 // 导出存储工具类
-export { Storage } from './storage.js'
+import { Storage } from "./storage.js";
+import getSrc from "./getSrc.js";
+
+export { Storage, getSrc };

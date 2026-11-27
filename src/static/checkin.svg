@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- location pin -->
+  <path d="M12 2c-3.866 0-7 3.134-7 7 0 5.25 7 13 7 13s7-7.75 7-13c0-3.866-3.134-7-7-7z" fill="#fff"/>
+  <!-- inner check -->
+  <path d="M9.2 10.8l1.8 1.8 3.8-3.2" fill="none" stroke="#ff80ab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+

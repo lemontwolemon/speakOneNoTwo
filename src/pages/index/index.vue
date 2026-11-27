@@ -1,305 +1,461 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
+import CustomTabBar from "@/custom-tab-bar/index.vue";
+import { onShow, onLoad } from "@dcloudio/uni-app";
+import { useTabStore } from "@/store/tab.Store";
+import { useUserStore } from "@/store/user.Store";
+import { Storage } from "@/utils";
+import { userApi } from "@/service";
 
-const latitude = ref();
-const longitude = ref();
+const userStore = useUserStore();
+const userInfo = ref({});
+const isPageReady = ref(false);
 
-const covers = ref([
-  {
-    id: 1,
-    latitude: 23.125163,
-    longitude: 113.264435,
-    width: 30,
-    height: 30,
-    iconPath:
-      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCAzMCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTIiIGZpbGw9IiNmZjAwMDAiLz4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4K",
-    anchor: {
-      x: 0.5,
-      y: 0.5,
-    },
-    customCallout: {
-      anchorX: 0,
-      anchorY: 0,
-      display: "ALWAYS",
-    },
-  },
-  {
-    id: 2,
-    latitude: 23.130163,
-    longitude: 113.270435,
-    width: 30,
-    height: 30,
-    iconPath:
-      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCAzMCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTIiIGZpbGw9IiMwMDc4ZmYiLz4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4K",
-    anchor: {
-      x: 0.5,
-      y: 0.5,
-    },
-    customCallout: {
-      anchorX: 0,
-      anchorY: 0,
-      display: "ALWAYS",
-    },
-  },
-  {
-    id: 3,
-    latitude: 23.120163,
-    longitude: 113.280435,
-    width: 30,
-    height: 30,
-    iconPath:
-      "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCAzMCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTIiIGZpbGw9IiNmZmZmMDAiLz4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4K",
-    anchor: {
-      x: 0.5,
-      y: 0.5,
-    },
-    customCallout: {
-      anchorX: 0,
-      anchorY: 0,
-      display: "ALWAYS",
-    },
-  },
-]);
-
-const currentLatitude = ref();
-const currentLongitude = ref();
-
-const onRegionChange = (e) => {
-  if (e.type === "end") {
-    currentLatitude.value = e.detail.centerLocation.latitude;
-    currentLongitude.value = e.detail.centerLocation.longitude;
-  } else if (e.type === "begin") {
-    showContent.value = false;
+// 等待用户信息加载完成
+const waitForUserInfo = async () => {
+  try {
+    const userData = await userStore.waitForUserInfo();
+    userInfo.value = userData;
+    isPageReady.value = true;
+  } catch (error) {
+    console.error("等待用户信息失败:", error);
   }
 };
 
-// 添加新标记点的方法
-const addNewMarker = () => {
-  const newId = covers.value.length + 1;
-  const newMarker = {
-    id: newId,
-    latitude: currentLatitude.value || 23.125163 + (Math.random() - 0.5) * 0.01,
-    longitude:
-      currentLongitude.value || 113.264435 + (Math.random() - 0.5) * 0.01,
-    width: 30,
-    height: 30,
-    iconPath: `data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCAzMCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTIiIGZpbGw9IiM${Math.floor(
-      Math.random() * 16777215
-    )
-      .toString(16)
-      .padStart(
-        6,
-        "0"
-      )}Ii8+CjxjpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4K`,
-    anchor: {
-      x: 0.5,
-      y: 0.5,
-    },
-    customCallout: {
-      anchorX: 0,
-      anchorY: 0,
-      display: "ALWAYS",
-    },
-  };
-  covers.value.push(newMarker);
+// 监听用户信息变化
+watch(
+  () => userStore.userInfo,
+  (newUserInfo) => {
+    if (newUserInfo && Object.keys(newUserInfo).length > 0) {
+      userInfo.value = newUserInfo;
+      if (!isPageReady.value) {
+        isPageReady.value = true;
+      }
+    }
+  },
+  { immediate: true }
+);
+
+// 立即检查是否已有用户信息
+if (userStore.hasUserInfo) {
+  userInfo.value = userStore.userInfo;
+  isPageReady.value = true;
+}
+
+onShow(async () => {
+  useTabStore().setSelectedIndex(0);
+
+  // 如果用户信息还没加载完成，等待加载
+  if (!isPageReady.value) {
+    await waitForUserInfo();
+  } else {
+    // 如果已经加载完成，直接更新
+    userInfo.value = userStore.userInfo;
+  }
+});
+
+// 处理分享参数
+onLoad(async (options) => {
+  // 等待用户信息加载完成
+  if (!isPageReady.value) {
+    await waitForUserInfo();
+  }
+  // 检查是否有邀请参数
+  if (options.inviteCode && options.inviterName) {
+    const inviterName = decodeURIComponent(options.inviterName);
+    // 显示邀请提示
+    uni.showModal({
+      title: "收到邀请",
+      content: `${inviterName}邀请你一起记录美好时光，是否接受邀请？`,
+      confirmText: "接受",
+      cancelText: "拒绝",
+      success: (res) => {
+        if (res.confirm) {
+          // 用户接受邀请，可以在这里处理绑定逻辑
+          handleInviteAccept(options.inviteCode, inviterName);
+        }
+      },
+    });
+  }
+});
+
+// 处理邀请接受
+const handleInviteAccept = async (inviteCode, inviterName) => {
+  const result = await userApi.bindSpouse(inviteCode);
+  if (result.success) {
+    Storage.set("userInfo", result.data);
+    userStore.setUserInfo(result.data);
+    if (result.data.spouseId) {
+      const otherUserInfo = await userApi.getById(result.data.spouseId);
+      Storage.set("otherUserInfo", otherUserInfo.data);
+    }
+
+    uni.showToast({
+      title: "邀请已接受",
+      icon: "success",
+    });
+  }
 };
 
-// 获取当前位置
-const getCurrentLocation = () => {
-  uni.getLocation({
-    type: "gcj02",
-    success: (res) => {
-      latitude.value = res.latitude;
-      longitude.value = res.longitude;
+// 计算在一起的天数
+const togetherDays = computed(() => {
+  if (!userInfo.value || !userInfo.value.loveDate) {
+    return 0;
+  }
 
-      const mapContext = uni.createMapContext("myMap");
-      mapContext.moveToLocation({
-        latitude: res.latitude,
-        longitude: res.longitude,
-      });
-    },
-    fail: (err) => {
-      uni.showToast({
-        title: "定位失败",
-        icon: "error",
-      });
-    },
+  const startDate = new Date(userInfo.value.loveDate);
+  const today = new Date();
+  const diffTime = Math.abs(today - startDate);
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  return diffDays;
+});
+
+// 计算星星数量（基于天数）
+const starCount = computed(() => {
+  const days = togetherDays.value;
+  if (days < 30) return 3; // 3颗星星
+  if (days < 100) return 5; // 5颗星星
+  if (days < 365) return 8; // 8颗星星
+  if (days < 730) return 10; // 10颗星星
+  return 12; // 12颗星星
+});
+
+// 生成星星数据
+const stars = computed(() => {
+  const count = starCount.value;
+  return Array.from({ length: count }, (_, index) => ({
+    id: index,
+    delay: Math.random() * 5, // 随机延迟0-5秒
+    duration: 3 + Math.random() * 4, // 随机持续时间3-7秒
+    left: Math.random() * 100, // 随机水平位置
+    size: 8 + Math.random() * 12, // 随机大小8-20rpx
+  }));
+});
+
+const features = ref([
+  {
+    title: "生活的大风车",
+    desc: "记录我们的成长历程，见证每一个美好瞬间",
+    icon: "🐻",
+    color: "#FF6B6B",
+    pagePath: "/pages/index/components/map/index",
+  },
+  {
+    title: "美食计划",
+    desc: "享受美食时光，分享生活的甜蜜与温馨",
+    icon: "🍽️",
+    color: "#4ECDC4",
+    pagePath: "/pages/index/components/delicious/index",
+  },
+]);
+
+const handleFeatureClick = (pagePath) => {
+  uni.navigateTo({
+    url: pagePath,
   });
 };
-
-const showContent = ref(false);
-
-const onMarkerTap = (e) => {
-  const marker = covers.value.find((item) => item.id === e.detail.markerId);
-  console.log(marker, "marker");
-  showContent.value = true;
-};
-
-onMounted(() => {
-  getCurrentLocation();
-});
 </script>
 
 <template>
-  <view class="page-body">
-    <view class="page-section page-section-gap">
-      <view class="map-container">
-        <map
-          id="myMap"
-          class="map"
-          :latitude="latitude"
-          :longitude="longitude"
-          :markers="covers"
-          show-location
-          @regionchange="onRegionChange"
-          @callouttap="onMarkerTap"
+  <view class="home-container">
+    <!-- 天数记录卡片 -->
+    <view class="days-card">
+      <!-- 星星飘落效果 -->
+      <view
+        v-for="star in stars"
+        :key="star.id"
+        class="star"
+        :style="{
+          left: star.left + '%',
+          width: star.size + 'rpx',
+          height: star.size + 'rpx',
+          animationDelay: star.delay + 's',
+          animationDuration: star.duration + 's',
+        }"
+      >
+        ⭐
+      </view>
+
+      <view class="days-header">
+        <text class="days-text">恋爱天数</text>
+        <text class="days-emoji">💕</text>
+      </view>
+      <view class="days-content">
+        <text class="days-number">{{ togetherDays }}</text>
+        <text class="days-unit">天</text>
+      </view>
+      <view class="days-footer">
+        <text class="days-date"
+          >从 {{ userInfo.loveDate || "未知日期" }} 开始</text
         >
-          <!-- 自定义气泡内容 - 动态生成 -->
-          <cover-view slot="callout">
-            <cover-view
-              v-for="marker in covers"
-              :key="marker.id"
-              :marker-id="marker.id"
-              class="custom-callout"
-            >
-              <cover-image
-                src="/static/logo.png"
-                class="callout-image"
-              ></cover-image>
-            </cover-view>
-          </cover-view>
-        </map>
-        <!-- 固定在地图中心的图标 -->
-        <view class="center-marker">
-          <view class="center-icon"></view>
-        </view>
-        <view class="map-content" :class="{ show: showContent }">
-          <view class="content-header">
-            <text class="content-title">标记点信息</text>
-            <text class="close-btn" @tap="showContent = false">×</text>
-          </view>
-          <view class="content-body">
-            <text class="content-text">点击地图上的标记点查看详细信息</text>
-          </view>
-        </view>
       </view>
     </view>
-    <view class="page-section">
-      <button @click="getCurrentLocation" type="primary">获取当前位置</button>
+
+    <!-- 功能卡片列表 -->
+    <view class="feature-cards">
+      <view
+        v-for="(feature, index) in features"
+        :key="index"
+        class="feature-card"
+        :style="{ '--card-color': feature.color }"
+      >
+        <!-- 背景装饰 -->
+        <view class="card-bg-decoration"></view>
+
+        <!-- 主要内容 -->
+        <view class="card-content" @tap="handleFeatureClick(feature.pagePath)">
+          <view
+            class="icon-container"
+            :style="{ backgroundColor: feature.color + '20' }"
+          >
+            <text class="feature-icon">{{ feature.icon }}</text>
+            <view
+              class="icon-glow"
+              :style="{ backgroundColor: feature.color }"
+            ></view>
+          </view>
+
+          <view class="feature-info">
+            <text class="feature-title">{{ feature.title }}</text>
+            <text class="feature-desc">{{ feature.desc }}</text>
+          </view>
+        </view>
+
+        <!-- 底部装饰线 -->
+        <view
+          class="card-bottom-line"
+          :style="{ backgroundColor: feature.color }"
+        ></view>
+      </view>
     </view>
+
+    <!-- 自定义TabBar -->
+    <CustomTabBar />
   </view>
 </template>
 
 <style scoped>
-.map-container {
+.home-container {
+  min-height: calc(100vh - 100rpx);
+  background: linear-gradient(135deg, #fef7e0 0%, #f8d7da 100%);
+  padding: 40rpx 30rpx 20rpx;
   position: relative;
-  width: 100%;
-  height: 100vh;
+}
+
+/* 天数记录卡片 */
+.days-card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 40rpx 30rpx;
+  margin-bottom: 30rpx;
+  box-shadow: 0 8rpx 25rpx rgba(255, 193, 7, 0.15);
+  border: 2rpx solid rgba(255, 193, 7, 0.2);
   overflow: hidden;
 }
 
-.map {
-  width: 100%;
-  height: 100%;
+/* 星星飘落效果 */
+.star {
+  position: absolute;
+  top: -60rpx;
+  font-size: 20rpx;
+  color: #ffc107;
+  animation: star-fall linear infinite;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.center-marker {
+/* 星星飘落动画 */
+@keyframes star-fall {
+  0% {
+    transform: translateY(-40rpx) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(460rpx) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.days-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 25rpx;
+  gap: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.days-text {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.days-emoji {
+  font-size: 32rpx;
+}
+
+.days-content {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin-bottom: 25rpx;
+  gap: 8rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.days-number {
+  font-size: 56rpx;
+  color: #e67e22;
+  font-weight: bold;
+  text-shadow: 0 2rpx 4rpx rgba(230, 126, 34, 0.2);
+}
+
+.days-unit {
+  font-size: 32rpx;
+  color: #e67e22;
+  font-weight: 600;
+}
+
+.days-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 15rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.days-date {
+  font-size: 22rpx;
+  color: #999;
+  text-align: center;
+}
+
+/* 功能卡片列表 */
+.feature-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.feature-card {
+  position: relative;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  border-radius: 28rpx;
+  padding: 0;
+  min-height: 160rpx;
+  box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.08),
+    0 4rpx 16rpx rgba(0, 0, 0, 0.04), inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
+  border: 2rpx solid rgba(255, 255, 255, 0.9);
+  transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  overflow: hidden;
+  backdrop-filter: blur(20rpx);
+}
+
+/* 背景装饰 */
+.card-bg-decoration {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 200rpx;
+  height: 200rpx;
+  background: radial-gradient(circle, var(--card-color) 0%, transparent 70%);
+  opacity: 0.05;
+  border-radius: 50%;
+  transform: translate(50%, -50%);
+  z-index: 1;
+}
+
+/* 主要内容 */
+.card-content {
+  display: flex;
+  align-items: center;
+  padding: 32rpx 28rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* 图标容器 */
+.icon-container {
+  position: relative;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.3);
+  transition: all 0.4s ease;
+}
+
+.icon-glow {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0;
+  filter: blur(20rpx);
   transform: translate(-50%, -50%);
-  z-index: 999;
-  pointer-events: none;
+  transition: all 0.4s ease;
 }
 
-.center-icon {
-  width: 20px;
-  height: 20px;
-  background-color: #007aff;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+.feature-icon {
+  font-size: 48rpx;
+  filter: drop-shadow(0 2rpx 4rpx rgba(0, 0, 0, 0.1));
+  transition: all 0.3s ease;
+  z-index: 2;
   position: relative;
 }
 
-.center-icon::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 8px;
-  height: 8px;
-  background-color: #ffffff;
-  border-radius: 50%;
-}
-
-/* 自定义气泡样式 */
-.custom-callout {
-  background: white;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+/* 功能信息 */
+.feature-info {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  min-width: 80px;
-}
-
-.callout-image {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  margin-bottom: 4px;
-}
-
-.map-content {
-  position: absolute;
-  left: 50%;
-  bottom: -150px;
-  transform: translateX(-50%);
-  z-index: 999;
-  width: 90%;
-  height: 100px;
-  background-color: #fff;
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
-  padding: 10px;
-  opacity: 0;
-  transition: bottom 0.5s ease-in-out, opacity 0.5s ease-in-out;
-}
-
-.map-content.show {
-  bottom: 30px;
-  opacity: 1;
-}
-
-.content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.content-title {
-  font-size: 16px;
-  font-weight: bold;
-  color: #333;
-}
-
-.close-btn {
-  font-size: 20px;
-  color: #999;
-  cursor: pointer;
-}
-
-.content-body {
+  gap: 12rpx;
   flex: 1;
 }
 
-.content-text {
-  font-size: 14px;
-  color: #666;
+.feature-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #2c3e50;
+  line-height: 1.3;
+  letter-spacing: 0.5rpx;
+  text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.05);
+}
+
+.feature-desc {
+  font-size: 24rpx;
+  color: #7f8c8d;
+  line-height: 1.5;
+  letter-spacing: 0.3rpx;
+  opacity: 0.9;
+}
+
+/* 底部装饰线 */
+.card-bottom-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 6rpx;
+  border-radius: 0 0 28rpx 28rpx;
+  background: var(--card-color);
+  opacity: 0.8;
+  transition: all 0.3s ease;
 }
 </style>

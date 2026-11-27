@@ -61,6 +61,7 @@
       }
     },
     "requiredPrivateInfos": ["getLocation"],
+    "requiredBackgroundModes": ["location"],
     "usingComponents": true
   },
   "mp-alipay": {
