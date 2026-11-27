@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# 本地配置与密钥（不要提交到仓库）
+.env
+.env.local
+.env.*.local
+
+# 运行时上传的文件（保留默认头像占位图）
+uploads/*
+!uploads/default.jpg
+
+# 日志
+*.log
